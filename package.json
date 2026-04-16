@@ -1,0 +1,37 @@
+{
+  "name": "@emfts/ocl.engine",
+  "version": "1.0.0",
+  "description": "OCL expression evaluator built on the EMFTs framework",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@emfts/core": "0.1.1-next.2",
+    "@emfts/ocl.model": "0.0.1-next.3"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0",
+    "typescript": "^5.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eclipse-fennec/ocl.engine.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "EPL-2.0"
+}
