@@ -145,6 +145,9 @@ export class OclEvaluator extends OclSwitch<unknown> {
       if (isEObject(self)) {
         const sf = self.eClass().getEStructuralFeature(name)
         if (sf) return OclEvaluator.wrapNull(self.eGet(sf))
+      } else if (self !== null && typeof self === 'object' && name in (self as object)) {
+        // Schema-less: bare name resolves to a plain-object property
+        return OclEvaluator.wrapNull((self as Record<string, unknown>)[name])
       }
     }
 
@@ -182,7 +185,10 @@ export class OclEvaluator extends OclSwitch<unknown> {
 
   override casePropertyCallExp(exp: PropertyCallExp): unknown {
     const sf = exp.referredProperty
-    if (!sf) return this.addError('Unresolved property')
+    // Property name: from the resolved EStructuralFeature, or the syntactic name
+    // carried by the parser/converter (schema-less evaluation against plain objects).
+    const propName = sf?.getName() ?? (exp as { name?: string }).name
+    if (!propName) return this.addError('Unresolved property')
 
     const source = this.eval(exp.ownedSource)
 
@@ -190,37 +196,47 @@ export class OclEvaluator extends OclSwitch<unknown> {
     if (source === null && exp.isSafe) return OCL_NULL
 
     // Null/Invalid handling
-    const nullCheck = this.checkNullInvalid(source, "property '" + sf.getName() + "'")
+    const nullCheck = this.checkNullInvalid(source, "property '" + propName + "'")
     if (nullCheck !== null) return nullCheck
 
     // Tuple part access (tuples are represented as Map)
     if (source instanceof Map) {
-      const value = source.get(sf.getName())
+      const value = source.get(propName)
       return value === undefined ? OCL_NULL : value
     }
 
     // Implicit collect: source is array, apply property to each element
     if (Array.isArray(source)) {
-      const result: unknown[] = []
-      for (const elem of source) {
-        if (isEObject(elem)) {
-          const actual = this.resolveFeature(elem, sf)
-          const value = elem.eGet(actual)
-          result.push(value ?? null)
-        } else {
-          result.push(OclInvalid)
-        }
-      }
-      return result
+      return source.map(elem => {
+        const value = this.readProperty(elem, sf, propName)
+        return value === OclInvalid ? OclInvalid : (value ?? null)
+      })
     }
 
-    if (!isEObject(source)) {
-      return this.addError('Property access requires an EObject, got: ' + typeof source)
+    const value = this.readProperty(source, sf, propName)
+    if (value === OclInvalid) {
+      return this.addError('Property access requires an EObject or object, got: ' + typeof source)
     }
-
-    const resolved = this.resolveFeature(source as EObject, sf)
-    const value = (source as EObject).eGet(resolved)
     return value === null || value === undefined ? OCL_NULL : value
+  }
+
+  /**
+   * Reads a property/feature value from a single source.
+   * - EObject: by resolved EStructuralFeature, or by name (schema-less)
+   * - plain object: by name (schema-less, like the Langium evaluator)
+   * - primitive: OclInvalid (property access not applicable)
+   * Returns `undefined` when the feature is absent on an EObject.
+   */
+  private readProperty(source: unknown, sf: EStructuralFeature | undefined, propName: string): unknown {
+    if (isEObject(source)) {
+      const eo = source as EObject
+      const resolved = sf ? this.resolveFeature(eo, sf) : eo.eClass().getEStructuralFeature(propName)
+      return resolved ? eo.eGet(resolved) : undefined
+    }
+    if (source !== null && typeof source === 'object') {
+      return (source as Record<string, unknown>)[propName]
+    }
+    return OclInvalid
   }
 
   // --- Operation Call ---
