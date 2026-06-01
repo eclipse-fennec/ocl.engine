@@ -1,6 +1,6 @@
 {
   "name": "@emfts/ocl.engine",
-  "version": "1.0.0",
+  "version": "0.0.1-next.1",
   "description": "OCL expression evaluator built on the EMFTs framework",
   "type": "module",
   "main": "dist/index.js",

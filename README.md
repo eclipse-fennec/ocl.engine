@@ -22,12 +22,20 @@ import { OclEngine } from '@emfts/ocl.engine'
 
 const engine = new OclEngine()
 
-// Evaluate an OCL expression
+// Evaluate an OCL expression against a context object
 const result = engine.evaluate(expression, { self: myEObject })
 
-// Validate constraints
-const diagnostics = engine.check(constraint, { self: myEObject })
+// Validate a single constraint (e.g. produced by @eclipse-fennec/ocl.langium)
+const { valid, diagnostics } = engine.evaluateConstraint(constraint, { self: myEObject })
+
+// Validate many constraints against one object (optionally with a model extent)
+const results = engine.validateAll(constraints, myEObject, extent)
 ```
+
+The `Constraint` / `OclExpression` inputs are instances of the `@emfts/ocl.model`
+metamodel. Parsing OCL source text into that metamodel is the job of
+[`@eclipse-fennec/ocl.langium`](https://github.com/eclipse-fennec/ocl.langium)
+(via its `OclAstConverter`); this package only evaluates the resulting AST.
 
 ## Development
 
@@ -55,6 +63,18 @@ src/
   index.ts              # Public API exports
 ```
 
+## Deployment & Artifacts
+
+| | |
+|---|---|
+| Registry | [npmjs.com](https://www.npmjs.com/package/@emfts/ocl.engine) |
+| Package | [`@emfts/ocl.engine`](https://www.npmjs.com/package/@emfts/ocl.engine) (public) |
+| Build output | `dist/` (ESM, `tsc`) — only `dist` is published (see `files` in `package.json`) |
+| Source | <https://github.com/eclipse-fennec/ocl.engine> (default branch `main`) |
+| Project | [Eclipse Fennec](https://projects.eclipse.org/projects/modeling.fennec) |
+
+Releases are published to the npm registry under the `@emfts` scope.
+
 ## License
 
-[EPL-2.0](https://www.eclipse.org/legal/epl-2.0/)
+[EPL-2.0](https://www.eclipse.org/legal/epl-2.0/) — see [`LICENSE`](./LICENSE).
