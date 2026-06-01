@@ -2,6 +2,8 @@
 
 OCL (Object Constraint Language) expression evaluator built on the EMFTs framework.
 
+Implements the evaluation semantics of the OMG [Object Constraint Language specification](https://www.omg.org/spec/OCL/) (v2.4, `formal/2014-02-03`) — standard library, three-valued logic and iterator operations — over the `@emfts/ocl.model` metamodel.
+
 ## Features
 
 - Evaluation of OCL expressions against EObject models
